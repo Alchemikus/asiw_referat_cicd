@@ -1,4 +1,4 @@
-﻿using Cars.Infrastructure;
+using Cars.Infrastructure;
 using MediatR;
 
 namespace Cars.Application.Cars;

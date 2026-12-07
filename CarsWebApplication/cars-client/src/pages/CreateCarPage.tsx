@@ -18,7 +18,7 @@ export default function CreateCarPage() {
       await createCar(data);
       toast.success('Pomyślnie dodano samochód!');
       navigate('/cars');
-    } catch (err) {
+    } catch {
       toast.error('Wystąpił błąd podczas dodawania. Spróbuj ponownie.');
     }
   };

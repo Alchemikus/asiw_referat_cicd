@@ -26,7 +26,6 @@ export default function CarsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadCars = useCallback(async () => {
-    setLoading(true);
     try {
       const data = await getCars();
       setCars(data);
@@ -41,7 +40,7 @@ export default function CarsPage() {
   }, []);
 
   useEffect(() => {
-    loadCars();
+    void loadCars();
   }, [loadCars]);
 
   const isNotFound = !loading && id && !cars.some((car) => car.id === id);
@@ -64,6 +63,7 @@ export default function CarsPage() {
       await deleteCar(car.id);
       if (id === car.id) navigate('/cars');
       removeFavorite(car.id);
+      setLoading(true);
       await loadCars();
       toast.success(`Usunięto samochód: ${car.brand} ${car.model}`);
     } catch (err) {

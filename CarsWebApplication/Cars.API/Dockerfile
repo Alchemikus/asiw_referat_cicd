@@ -27,6 +27,8 @@ RUN apt-get update \
 
 COPY --from=build /app/publish .
 
+# APP_UID is a numeric UID (1654) defined by the official .NET base image
+# hadolint ignore=DL3066
 USER $APP_UID
 EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
