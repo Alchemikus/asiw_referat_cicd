@@ -1,0 +1,39 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Cars.API/Dockerfile
+    container_name: cars-backend
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Data Source=/app/data/cars.db
+    volumes:
+      - cars_data:/app/data
+    expose:
+      - "8080"
+
+  frontend:
+    build:
+      context: ./cars-client
+      dockerfile: Dockerfile
+    container_name: cars-frontend
+    restart: unless-stopped
+    init: true
+    ports:
+      - "443:443"
+    volumes:
+      - nginx_certs:/etc/nginx/ssl
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-q", "--spider", "https://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  cars_data:
+  nginx_certs:

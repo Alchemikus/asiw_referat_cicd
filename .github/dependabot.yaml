@@ -1,0 +1,28 @@
+---
+version: 2
+
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/CarsWebApplication"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "npm"
+    directory: "/CarsWebApplication/cars-client"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "docker"
+    directory: "/CarsWebApplication/Cars.API"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "docker"
+    directory: "/CarsWebApplication/cars-client"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
