@@ -1,4 +1,4 @@
-﻿using Cars.Application.Cars;
+using Cars.Application.Cars;
 using Cars.Domain;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;

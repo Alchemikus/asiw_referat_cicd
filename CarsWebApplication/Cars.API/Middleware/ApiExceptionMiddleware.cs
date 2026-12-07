@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using System.Net;
 
 namespace Cars.API.Middleware;

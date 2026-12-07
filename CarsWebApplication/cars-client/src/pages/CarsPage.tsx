@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect} from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import type { Car } from '../models/Car';
@@ -25,8 +25,7 @@ export default function CarsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadCars = useCallback(async () => {
-    setLoading(true);
+  const loadCars = async () => {
     try {
       const data = await getCars();
       setCars(data);
@@ -38,11 +37,32 @@ export default function CarsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
 
   useEffect(() => {
-    loadCars();
-  }, [loadCars]);
+    let cancelled = false;
+
+    getCars()
+      .then((data) => {
+        if (!cancelled) {
+          setCars(data);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled && !axios.isCancel(err)) {
+          setError('Nie udało się pobrać listy samochodów.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const isNotFound = !loading && id && !cars.some((car) => car.id === id);
 
@@ -64,6 +84,7 @@ export default function CarsPage() {
       await deleteCar(car.id);
       if (id === car.id) navigate('/cars');
       removeFavorite(car.id);
+      setLoading(true);
       await loadCars();
       toast.success(`Usunięto samochód: ${car.brand} ${car.model}`);
     } catch (err) {
