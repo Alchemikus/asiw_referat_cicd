@@ -1,0 +1,54 @@
+# Produkcyjny compose (kopiowany przez cd.yaml do /home/<VM_USER>/cars-app/).
+# Wymaga pliku .env obok tego pliku (wzór: .env.prod.example).
+name: cars-app
+
+services:
+  backend:
+    image: ghcr.io/alchemikus/asiw_referat_cicd-api:latest
+    container_name: cars-backend
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: ${CONNECTION_STRING}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN}
+    volumes:
+      - cars_data:/app/data
+    expose:
+      - "8080"
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/cars"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    image: ghcr.io/alchemikus/asiw_referat_cicd-client:latest
+    container_name: cars-frontend
+    restart: unless-stopped
+    init: true
+    ports:
+      - "443:443"
+    volumes:
+      - nginx_certs:/etc/nginx/ssl
+    networks:
+      - backend_net
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-q", "--spider", "https://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  backend_net:
+    driver: bridge
+
+volumes:
+  cars_data:
+  nginx_certs:
