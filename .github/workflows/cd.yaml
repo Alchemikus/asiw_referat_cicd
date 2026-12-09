@@ -90,7 +90,6 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Deploy via SSH & Docker Compose
-        id: deploy_vm
         env:
           VM_HOST: ${{ secrets.VM_HOST }}
           VM_USER: ${{ secrets.VM_USER }}
@@ -127,13 +126,9 @@ jobs:
             docker compose -f compose.prod.yaml ps && \
             docker image prune -f"
 
-          APP_DOMAIN=$(ssh $SSH_OPTS "${VM_USER}@${VM_HOST}" \
-            "grep -E '^APP_DOMAIN=' /home/${VM_USER}/cars-app/.env | tail -n1 | cut -d= -f2- | tr -d '\r\"'\''" || true)
-          echo "app_domain=${APP_DOMAIN:-$VM_HOST}" >> "$GITHUB_OUTPUT"
-
       - name: Verify deployment (smoke test)
         env:
-          TARGET_HOST: ${{ steps.deploy_vm.outputs.app_domain }}
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
         run: |
           set -euo pipefail
 
@@ -164,5 +159,5 @@ jobs:
             exit 1
           }
 
-          check_endpoint "Frontend" "https://${TARGET_HOST}/"
-          check_endpoint "API (/api/cars)" "https://${TARGET_HOST}/api/cars" true
+          check_endpoint "Frontend" "https://${APP_DOMAIN}/"
+          check_endpoint "API (/api/cars)" "https://${APP_DOMAIN}/api/cars" true
