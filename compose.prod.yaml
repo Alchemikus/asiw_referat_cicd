@@ -1,0 +1,71 @@
+# Produkcyjny compose (kopiowany przez cd.yaml do /home/<VM_USER>/cars-app/).
+# Wymaga pliku .env obok tego pliku (wzór: .env.prod.example).
+name: cars-app
+
+services:
+  backend:
+    image: ghcr.io/alchemikus/asiw_referat_cicd-api:latest
+    container_name: cars-backend
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: ${CONNECTION_STRING}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-https://${APP_DOMAIN}}
+    volumes:
+      - cars_data:/app/data
+    expose:
+      - "8080"
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/cars"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    image: ghcr.io/alchemikus/asiw_referat_cicd-client:latest
+    container_name: cars-frontend
+    restart: unless-stopped
+    init: true
+    expose:
+      - "80"
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: cars-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - backend_net
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+networks:
+  backend_net:
+    driver: bridge
+
+volumes:
+  cars_data:
+  caddy_data:
+  caddy_config:

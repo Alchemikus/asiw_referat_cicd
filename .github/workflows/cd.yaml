@@ -1,0 +1,168 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch: # gives oportunity to run deploy manually from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-push:
+    name: Build & Push Images (GHCR)
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.event == 'push')
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Compute lowercase GHCR prefix
+        id: image
+        run: |
+          echo "prefix=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "sha=${{ github.event.workflow_run.head_sha || github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./CarsWebApplication
+          file: ./CarsWebApplication/Cars.API/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.image.outputs.prefix }}-api:latest
+            ${{ steps.image.outputs.prefix }}-api:${{ steps.image.outputs.sha }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build and push Client image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./CarsWebApplication/cars-client
+          file: ./CarsWebApplication/cars-client/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.image.outputs.prefix }}-client:latest
+            ${{ steps.image.outputs.prefix }}-client:${{ steps.image.outputs.sha }}
+          cache-from: type=gha,scope=client
+          cache-to: type=gha,mode=max,scope=client
+
+  deploy:
+    name: Deploy to Azure VM
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: production
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Deploy via SSH & Docker Compose
+        id: deploy_vm
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/cd_bot_key
+          chmod 600 ~/.ssh/cd_bot_key
+          ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
+
+          SSH_OPTS="-i ~/.ssh/cd_bot_key -o BatchMode=yes"
+
+          cleanup() {
+            ssh $SSH_OPTS "${VM_USER}@${VM_HOST}" "docker logout ghcr.io >/dev/null 2>&1 || true" || true
+            rm -f ~/.ssh/cd_bot_key
+          }
+          trap cleanup EXIT
+
+          scp $SSH_OPTS compose.prod.yaml Caddyfile "${VM_USER}@${VM_HOST}:/home/${VM_USER}/cars-app/"
+
+          printf '%s\n' "$GHCR_TOKEN" | ssh $SSH_OPTS "${VM_USER}@${VM_HOST}" \
+            "docker login ghcr.io -u '${GHCR_USER}' --password-stdin"
+
+          ssh $SSH_OPTS "${VM_USER}@${VM_HOST}" \
+            "cd /home/${VM_USER}/cars-app && \
+            docker compose -f compose.prod.yaml pull && \
+            (docker compose -f compose.prod.yaml up -d --wait --wait-timeout 120 --remove-orphans || \
+              (docker compose -f compose.prod.yaml ps; docker compose -f compose.prod.yaml logs --tail=50; exit 1)) && \
+            docker compose -f compose.prod.yaml ps && \
+            docker image prune -f"
+
+          APP_DOMAIN=$(ssh $SSH_OPTS "${VM_USER}@${VM_HOST}" \
+            "grep -E '^APP_DOMAIN=' /home/${VM_USER}/cars-app/.env | tail -n1 | cut -d= -f2- | tr -d '\r\"'\''" || true)
+          echo "app_domain=${APP_DOMAIN:-$VM_HOST}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify deployment (smoke test)
+        env:
+          TARGET_HOST: ${{ steps.deploy_vm.outputs.app_domain }}
+        run: |
+          set -euo pipefail
+
+          check_endpoint() {
+            local name="$1"
+            local url="$2"
+            local expect_json="${3:-false}"
+
+            for attempt in $(seq 1 6); do
+              if response=$(curl -fsS --max-time 10 "$url"); then
+                if [ "$expect_json" = "true" ]; then
+                  if printf '%s' "$response" | jq -e 'type == "array"' >/dev/null; then
+                    echo "OK: $name ($url) returned valid JSON array"
+                    return 0
+                  fi
+                  echo "Attempt $attempt/6: $name returned invalid JSON"
+                else
+                  echo "OK: $name ($url) responded with HTTP 200"
+                  return 0
+                fi
+              else
+                echo "Attempt $attempt/6: $name ($url) failed"
+              fi
+              sleep 5
+            done
+
+            echo "ERROR: $name ($url) did not pass health check"
+            exit 1
+          }
+
+          check_endpoint "Frontend" "https://${TARGET_HOST}/"
+          check_endpoint "API (/api/cars)" "https://${TARGET_HOST}/api/cars" true
