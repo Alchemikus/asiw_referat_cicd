@@ -10,7 +10,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: ${CONNECTION_STRING}
-      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-https://${APP_DOMAIN}}
     volumes:
       - cars_data:/app/data
     expose:
@@ -29,21 +29,37 @@ services:
     container_name: cars-frontend
     restart: unless-stopped
     init: true
+    expose:
+      - "80"
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: cars-caddy
+    restart: unless-stopped
     ports:
+      - "80:80"
       - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
     volumes:
-      - nginx_certs:/etc/nginx/ssl
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
     networks:
       - backend_net
     depends_on:
       backend:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "--no-check-certificate", "-q", "--spider", "https://127.0.0.1/"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+      frontend:
+        condition: service_healthy
 
 networks:
   backend_net:
@@ -51,4 +67,5 @@ networks:
 
 volumes:
   cars_data:
-  nginx_certs:
+  caddy_data:
+  caddy_config:
