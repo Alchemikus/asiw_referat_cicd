@@ -8,16 +8,12 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: Data Source=/app/data/cars.db
-      Cors__AllowedOrigins__0: http://localhost
-      Client__BaseUrl: http://localhost
-      Jwt__Key: ${JWT_KEY:-LocalDevSuperSecretJwtKeyAtLeast32CharsLong!}
     volumes:
       - cars_data:/app/data
-      - cars_uploads:/app/wwwroot/uploads
     expose:
       - "8080"
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/cars"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -44,4 +40,3 @@ services:
 
 volumes:
   cars_data:
-  cars_uploads:

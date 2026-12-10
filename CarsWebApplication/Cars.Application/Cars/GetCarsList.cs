@@ -1,5 +1,3 @@
-using Cars.Application.Cars.DTOs;
-using Cars.Application.Cars.Mappers;
 using Cars.Domain;
 using Cars.Infrastructure;
 using MediatR;
@@ -9,16 +7,16 @@ namespace Cars.Application.Cars;
 
 public class GetCarsList
 {
-    public class Query : IRequest<List<CarDto>>
+    public class Query : IRequest<List<Car>>
     { }
 
-    public class Handler(DataContext context) : IRequestHandler<Query, List<CarDto>>
+    public class Handler(DataContext context) : IRequestHandler<Query, List<Car>>
     {
         private readonly DataContext _context = context;
 
-        public async Task<List<CarDto>> Handle(Query request, CancellationToken cancellationToken)
+        public async Task<List<Car>> Handle(Query request, CancellationToken cancellationToken)
         {
-            return await _context.Cars.AsNoTracking().Select(car => CarMapper.ToDto(car)).ToListAsync(cancellationToken);
+            return await _context.Cars.AsNoTracking().ToListAsync(cancellationToken);
         }
     }
 }

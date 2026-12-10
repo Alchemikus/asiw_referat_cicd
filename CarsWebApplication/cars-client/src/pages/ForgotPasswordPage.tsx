@@ -15,7 +15,7 @@ export default function ForgotPasswordPage() {
             await forgotPassword(email);
             setIsSent(true);
             toast.success('Jeśli e-mail istnieje w bazie, wysłano na niego link do resetu hasła.');
-        } catch {
+        } catch (error) {
             toast.error('Wystąpił błąd podczas próby wysłania linku.');
         } finally {
             setIsSubmitting(false);

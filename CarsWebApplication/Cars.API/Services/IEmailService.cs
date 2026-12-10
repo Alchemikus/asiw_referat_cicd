@@ -1,4 +1,4 @@
-namespace Cars.API.Services
+﻿namespace Cars.API.Services
 {
     public interface IEmailService
     {

@@ -1,4 +1,4 @@
-namespace Cars.API.DTOs
+﻿namespace Cars.API.DTOs
 {
     public record LoginDto(
         string Email,

@@ -20,7 +20,7 @@ export default function ConfirmEmailPage() {
                 const result = await confirmEmail(userId!, token!);
                 setMessage(result);
                 toast.success('Konto zostało potwierdzone pomyślnie!');
-            } catch {
+            } catch (error) {
                 setMessage('Nie udało się potwierdzić konta.');
                 toast.error('Wystąpił błąd podczas potwierdzania konta.');
             }

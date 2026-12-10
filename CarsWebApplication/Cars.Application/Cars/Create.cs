@@ -1,5 +1,4 @@
-using Cars.Application.Cars.DTOs;
-using Cars.Application.Cars.Mappers;
+using Cars.Domain;
 using Cars.Infrastructure;
 using FluentValidation;
 using MediatR;
@@ -8,23 +7,21 @@ namespace Cars.Application.Cars;
 
 public class Create
 {
-    public class Command : IRequest<CarDto>
+    public class Command : IRequest<Car>
     {
-        public required CarDto CarDto { get; set; }
+        public required Car Car { get; set; }
     }
 
-    public class Handler(DataContext context) : IRequestHandler<Command, CarDto>
+    public class Handler(DataContext context) : IRequestHandler<Command, Car>
     {
         private readonly DataContext _context = context;
 
-        public async Task<CarDto> Handle(Command request, CancellationToken cancellationToken)
+        public async Task<Car> Handle(Command request, CancellationToken cancellationToken)
         {
-            var car = CarMapper.ToEntity(request.CarDto);
-
-            _context.Cars.Add(car);
+            _context.Cars.Add(request.Car);
             await _context.SaveChangesAsync(cancellationToken);
 
-            return CarMapper.ToDto(car);
+            return request.Car;
         }
     }
 
@@ -32,7 +29,7 @@ public class Create
     {
         public CommandValidator()
         {
-            RuleFor(x => x.CarDto).SetValidator(new CarDtoValidator());
+            RuleFor(x => x.Car).SetValidator(new CarValidator());
         }
     }
 }
