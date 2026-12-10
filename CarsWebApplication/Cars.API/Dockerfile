@@ -21,11 +21,12 @@ WORKDIR /app
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /app/data /app/wwwroot/uploads \
-    && chown -R "$APP_UID:$APP_UID" /app/data /app/wwwroot/uploads
+    && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app/publish .
+
+RUN mkdir -p /app/data /app/wwwroot/uploads/cars \
+    && chown -R "$APP_UID:$APP_UID" /app/data /app/wwwroot/uploads
 
 # APP_UID is a numeric UID (1654) defined by the official .NET base image
 # hadolint ignore=DL3066
