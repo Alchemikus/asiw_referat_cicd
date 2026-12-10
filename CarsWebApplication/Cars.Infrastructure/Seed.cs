@@ -1,4 +1,4 @@
-using Cars.Domain;
+﻿using Cars.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cars.Infrastructure;
@@ -45,7 +45,7 @@ public static class Seed
             }
         };
 
-        await context.Cars.AddRangeAsync(cars);
-        await context.SaveChangesAsync();
+    await context.Cars.AddRangeAsync(cars);
+    await context.SaveChangesAsync();
     }
 }
