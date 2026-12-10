@@ -140,11 +140,11 @@ jobs:
             for attempt in $(seq 1 6); do
               if response=$(curl -fsS --max-time 10 "$url"); then
                 if [ "$expect_json" = "true" ]; then
-                  if printf '%s' "$response" | jq -e 'type == "array"' >/dev/null; then
-                    echo "OK: $name ($url) returned valid JSON array"
+                  if printf '%s' "$response" | jq -e '.status == "healthy"' >/dev/null; then
+                    echo "OK: $name ($url) returned healthy status"
                     return 0
                   fi
-                  echo "Attempt $attempt/6: $name returned invalid JSON"
+                  echo "Attempt $attempt/6: $name returned unexpected JSON"
                 else
                   echo "OK: $name ($url) responded with HTTP 200"
                   return 0
@@ -160,4 +160,4 @@ jobs:
           }
 
           check_endpoint "Frontend" "https://${APP_DOMAIN}/"
-          check_endpoint "API (/api/cars)" "https://${APP_DOMAIN}/api/cars" true
+          check_endpoint "API (/api/health)" "https://${APP_DOMAIN}/api/health" true

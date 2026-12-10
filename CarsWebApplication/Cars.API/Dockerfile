@@ -22,8 +22,8 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /app/data \
-    && chown -R "$APP_UID:$APP_UID" /app/data
+    && mkdir -p /app/data /app/wwwroot/uploads \
+    && chown -R "$APP_UID:$APP_UID" /app/data /app/wwwroot/uploads
 
 COPY --from=build /app/publish .
 
