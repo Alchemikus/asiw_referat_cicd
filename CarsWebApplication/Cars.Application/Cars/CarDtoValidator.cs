@@ -1,4 +1,4 @@
-﻿using Cars.Application.Cars.DTOs;
+using Cars.Application.Cars.DTOs;
 using FluentValidation;
 
 namespace Cars.Application.Cars;

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
@@ -46,7 +47,7 @@ export default function CarForm({
     queryFn: ({ signal }) => getFeatures(signal),
   });
 
-  const today = new Date().toISOString().split('T')[0];
+  const [today] = useState(() => new Date().toISOString().split('T')[0]);
 
   const handleFormSubmit: SubmitHandler<CarFormValues> = async (data) => {
     await onSubmit(data);
