@@ -13,7 +13,7 @@ COPY Cars.Domain/ Cars.Domain/
 COPY Cars.Infrastructure/ Cars.Infrastructure/
 RUN dotnet publish Cars.API/Cars.API.csproj -c Release -o /app/publish --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 
 # curl version is managed by the Debian base image security repository
