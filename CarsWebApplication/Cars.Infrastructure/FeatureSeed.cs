@@ -1,4 +1,4 @@
-﻿using Cars.Domain;
+using Cars.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cars.Infrastructure
