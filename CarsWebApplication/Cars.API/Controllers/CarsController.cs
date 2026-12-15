@@ -1,9 +1,9 @@
-﻿using Cars.Application.Cars;
+using Cars.Application.Cars;
+using Cars.Application.Cars.DTOs;
 using Cars.Domain;
 using MediatR;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using Cars.Application.Cars.DTOs;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Cars.API.Controllers;
 
@@ -113,11 +113,11 @@ public class CarsController(ISender sender, IWebHostEnvironment environment) : B
 
         var url = $"{Request.Scheme}://{Request.Host}/uploads/cars/{fileName}";
         var result = await _sender.Send(new AddCarPhoto.Command
-            {
-                CarId = id,
-                FileName = fileName,
-                Url = url,
-            }, cancellationToken);
+        {
+            CarId = id,
+            FileName = fileName,
+            Url = url,
+        }, cancellationToken);
 
         if (result is null)
         {
@@ -133,10 +133,10 @@ public class CarsController(ISender sender, IWebHostEnvironment environment) : B
     public async Task<IActionResult> DeletePhoto(Guid id, Guid photoId, CancellationToken cancellationToken)
     {
         var fileName = await _sender.Send(new DeleteCarPhoto.Command
-            {
-                CarId = id,
-                PhotoId = photoId,
-            }, cancellationToken);
+        {
+            CarId = id,
+            PhotoId = photoId,
+        }, cancellationToken);
 
         if (fileName is null)
             return NotFound();

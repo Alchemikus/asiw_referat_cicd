@@ -1,9 +1,9 @@
-﻿using Cars.Application.Cars.DTOs;
+using Cars.Application.Cars.DTOs;
+using Cars.Application.Cars.Mappers;
 using Cars.Domain;
 using Cars.Infrastructure;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Cars.Application.Cars.Mappers;
 
 namespace Cars.Application.Cars;
 
