@@ -11,14 +11,21 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: ${CONNECTION_STRING}
       Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-https://${APP_DOMAIN}}
+      Client__BaseUrl: ${CLIENT_BASE_URL:-https://${APP_DOMAIN}}
+      Jwt__Key: ${JWT_KEY}
+      EmailSettings__ApiUrl: ${EMAIL_API_URL:-}
+      EmailSettings__ApiToken: ${EMAIL_API_TOKEN:-}
+      EmailSettings__FromEmail: ${EMAIL_FROM_EMAIL:-}
+      EmailSettings__FromName: ${EMAIL_FROM_NAME:-Cars}
     volumes:
       - cars_data:/app/data
+      - cars_uploads:/app/wwwroot/uploads
     expose:
       - "8080"
     networks:
       - backend_net
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/cars"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -67,5 +74,6 @@ networks:
 
 volumes:
   cars_data:
+  cars_uploads:
   caddy_data:
   caddy_config:
