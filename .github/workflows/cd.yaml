@@ -48,7 +48,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push API image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./CarsWebApplication
           file: ./CarsWebApplication/Cars.API/Dockerfile
@@ -60,7 +60,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=api
 
       - name: Build and push Client image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./CarsWebApplication/cars-client
           file: ./CarsWebApplication/cars-client/Dockerfile
